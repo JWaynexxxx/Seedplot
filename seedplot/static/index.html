@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Seedplot</title>
+  <link rel="icon" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div class="brand"><img src="/logo.svg" width="32" height="32" alt="">Seedplot</div>
+      <span class="slash">/</span>
+      <span class="source" id="source"></span>
+      <a class="source" id="upstream" target="_blank" rel="noreferrer" hidden>TensorBoard ↗</a>
+      <div class="spacer"></div>
+      <div class="state" id="state"><i></i><span id="live"></span><time id="updated"></time></div>
+      <button class="icon" id="pause"></button>
+      <button class="icon" id="refresh" data-tip="refresh"><i data-icon="refresh"></i></button>
+      <div class="divider"></div>
+      <button class="icon lang" id="language"><i data-icon="language"></i><span></span></button>
+      <button class="icon" id="theme"></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1 id="title"></h1><span id="counts"></span>
+      <div class="spacer"></div>
+      <div class="export">
+        <button id="export" class="primary" aria-expanded="false" aria-controls="menu" disabled>
+          <i data-icon="download"></i><span data-text="export"></span><i data-icon="chevron"></i>
+        </button>
+        <div id="menu" hidden>
+          <button id="png"><i data-icon="picture"></i><span data-text="png"></span></button>
+          <button id="csv"><i data-icon="table"></i><span data-text="csv"></span></button>
+        </div>
+      </div>
+    </div>
+    <div role="alert" id="error" hidden></div>
+    <details id="warnings" hidden><summary></summary><div></div></details>
+    <section id="plot" class="card">
+      <div class="toolbar">
+        <label class="field metric"><i data-icon="metric"></i><select id="metric" data-tip="metric"></select><i data-icon="chevron"></i></label>
+        <label class="field"><i data-icon="layers"></i><select id="seed" data-tip="seed"></select><i data-icon="chevron"></i></label>
+        <label class="field"><i data-icon="wave"></i><select id="smooth" data-tip="smooth"></select><i data-icon="chevron"></i></label>
+        <div class="spacer"></div>
+        <label class="toggle" id="bandControl" data-tip="sdInfo"><input type="checkbox" id="band" checked><span data-text="band"></span></label>
+        <label class="toggle" data-tip="alignInfo"><input type="checkbox" id="align"><span data-text="align"></span></label>
+        <div class="divider"></div>
+        <button id="expand" class="icon"></button>
+      </div>
+      <div id="legend" class="legend"></div>
+      <div id="graph">
+        <canvas id="chart" tabindex="0" role="img"></canvas>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+        <div id="empty" role="status"></div>
+        <div id="tooltip" hidden></div>
+      </div>
+      <div class="foot">
+        <i data-icon="info"></i><span id="note"></span><div class="spacer"></div>
+        <button class="link" id="reset" hidden><i data-icon="reset"></i><span data-text="reset"></span></button>
+        <span id="zoomHint" data-text="zoomHint"></span>
+      </div>
+    </section>
+    <section class="summary">
+      <div class="summaryTitle">
+        <h2 data-text="summary"></h2><span id="range"></span>
+      </div>
+      <div class="card tablewrap">
+        <table>
+          <thead id="columns"></thead>
+          <tbody id="stats"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

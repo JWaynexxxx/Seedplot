@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "seedplot"
+version = "0.1.0"
+description = "Local live training curves for multi-seed experiments in CSV, JSONL and TensorBoard"
+readme = "README.md"
+requires-python = ">=3.10"
+keywords = ["metrics", "visualization", "training", "tensorboard", "reinforcement-learning"]
+dependencies = []
+
+[project.scripts]
+seedplot = "seedplot.__main__:main"
+
+[tool.setuptools]
+packages = ["seedplot"]
+
+[tool.setuptools.package-data]
+seedplot = ["static/*"]
