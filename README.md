@@ -20,16 +20,45 @@ To use the `seedplot` command from any directory, install from this checkout wit
 
 ## Watch experiments
 
+**CSV is optional.** Pick the command that matches the files your training script already writes.
+
 | Input | Command from this checkout |
 | --- | --- |
 | Included CSV | `python -m seedplot examples/metrics.csv` |
-| A log directory, refreshed every 5 seconds | `python -m seedplot runs --interval 5` |
+| Directory with CSV, JSONL, NDJSON or numbered `update_1.json` files | `python -m seedplot runs --interval 5` |
 | A single log with a custom step field | `python -m seedplot run.jsonl --step iteration --metric loss` |
-| An existing local TensorBoard | `python -m seedplot --tensorboard http://127.0.0.1:6006` |
+| TensorBoard event files | Start TensorBoard as shown below, then connect with `--tensorboard` |
 
 Try a live file by running `python examples/stream.py`. In another terminal, run the command it prints. The example creates a new file under `runs/`, writes 120 steps and leaves it there for inspection.
 
 Use `--title "Experiment A"` to name the view, `--port 0` to pick an available port or `--no-browser` on a headless host. The default polling interval is 30 seconds for real logs and 5 seconds for the demo. See `python -m seedplot --help`.
+
+### TensorBoard event files
+
+Seedplot reads **scalar metrics** from `events.out.tfevents.*` through a local TensorBoard server. The directory command `python -m seedplot runs` skips event files. If TensorBoard is already running, start at step 2.
+
+```text
+runs/
+├── PPO_s0/events.out.tfevents.…
+├── PPO_s1/events.out.tfevents.…
+└── PPO_s2/events.out.tfevents.…
+```
+
+1. In a terminal with TensorBoard installed, replace `runs` with the parent directory of your runs and leave this server running. Only this input mode requires TensorBoard. Install it with `python -m pip install tensorboard` if needed.
+
+   ```sh
+   tensorboard --logdir runs --host 127.0.0.1 --port 6006
+   ```
+
+2. Open a second terminal in the Seedplot repository root. Connect to the server, replacing `6006` if TensorBoard uses another port.
+
+   ```sh
+   python -m seedplot --tensorboard http://127.0.0.1:6006 --interval 5
+   ```
+
+3. Open the [Seedplot dashboard](http://127.0.0.1:6040/) and select a logged scalar from the metric menu. The example directories form one PPO group with three seeds. If the mean is empty, switch to **All seeds** to check whether every seed logged the metric at the same steps.
+
+Seedplot discovers tags on each refresh through TensorBoard's HTTP scalars plugin and fetches the selected metric. Available points depend on TensorBoard sampling. Runs mapping to identical method, seed and tag keys produce a warning. The first matching run in sorted order is used.
 
 ### Log format
 
@@ -53,8 +82,6 @@ For example, group `runs/trial-7/PPO/metrics.csv` and `runs/trial-8/PPO/metrics.
 python -m seedplot runs --pattern "trial-(?P<seed>[0-9]+)/(?P<method>[^/]+)/metrics[.]csv$"
 ```
 
-TensorBoard mode uses the local HTTP scalars plugin. The available points depend on what TensorBoard returns, including any sampling. Seedplot discovers tags on each refresh and fetches the selected tag. Runs mapping to identical method, seed and tag keys produce a warning. The first matching run in sorted order is used.
-
 ### Read the chart
 
 1. **Seed mean** keeps the exact intersection of steps across all discovered seeds of each method. A missing value removes that step from the method's mean. With sparse or asynchronous logs, choose a single seed or **All seeds** to inspect the raw schedules.
@@ -63,6 +90,8 @@ TensorBoard mode uses the local HTTP scalars plugin. The available points depend
 4. The sortable summary and CSV use the visible lines and zoom range. The CSV includes the seed count, smoothing window and population standard deviation. PNG saves a high-resolution chart with a legend.
 
 ### Custom Python source
+
+Seedplot cannot recover training curves from `.pt` checkpoints or capture terminal output automatically. There is no `seedplot.log()` writer in this version. If your training script only prints metrics, follow the [JSONL writer example](examples/stream.py) to save each record as a line of JSON.
 
 For other formats, implement a reader and pass it to `serve`. The server calls `read()` each time a browser requests a snapshot. Return a mapping keyed by `(method, seed)` and a list of diagnostic strings.
 

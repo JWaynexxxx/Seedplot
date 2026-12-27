@@ -20,16 +20,45 @@ python -m seedplot --demo
 
 ## 接入自己的实验
 
+**不需要先转成 CSV。** 先看训练程序已经输出了哪些文件，再选择对应的命令。
+
 | 数据来源 | 在仓库根目录执行 |
 | --- | --- |
 | 自带的示例 CSV | `python -m seedplot examples/metrics.csv` |
-| 日志目录，每 5 秒刷新 | `python -m seedplot runs --interval 5` |
+| 含 CSV、JSONL、NDJSON 或 `update_1.json` 等文件的目录 | `python -m seedplot runs --interval 5` |
 | 自定义步数字段的 JSONL | `python -m seedplot run.jsonl --step iteration --metric loss` |
-| 已启动的本机 TensorBoard | `python -m seedplot --tensorboard http://127.0.0.1:6006` |
+| TensorBoard Event 文件 | 先按下文启动 TensorBoard，再用 `--tensorboard` 连接 |
 
 想测试边写边读，可先运行 `python examples/stream.py`，然后在另一个终端执行它打印的命令。示例脚本会在 `runs/` 下新建 JSONL 文件，每秒写入一步，共 120 步。结束后文件会保留，方便检查。
 
 用 `--title "实验对比"` 指定标题，`--port 0` 自动选择空闲端口，`--no-browser` 禁止自动打开浏览器。真实日志默认每 30 秒刷新，演示模式每 5 秒刷新。运行 `python -m seedplot --help` 查看完整参数。
+
+### TensorBoard Event 文件
+
+如果训练目录里有 `events.out.tfevents.*`，Seedplot 可以通过本机 TensorBoard 读取其中的**标量指标**。直接运行 `python -m seedplot runs` 会跳过 Event 文件。已有 TensorBoard 服务时，直接从第 2 步开始。
+
+```text
+runs/
+├── PPO_s0/events.out.tfevents.…
+├── PPO_s1/events.out.tfevents.…
+└── PPO_s2/events.out.tfevents.…
+```
+
+1. 在装有 TensorBoard 的终端中运行以下命令。将 `runs` 换成包含各次运行的父目录，并保持服务运行。只有这条接入方式需要 TensorBoard，缺少时可执行 `python -m pip install tensorboard`。
+
+   ```sh
+   tensorboard --logdir runs --host 127.0.0.1 --port 6006
+   ```
+
+2. 在另一个终端进入 Seedplot 仓库根目录，连接上一步的服务。如果 TensorBoard 用的是其他端口，请相应替换 `6006`。
+
+   ```sh
+   python -m seedplot --tensorboard http://127.0.0.1:6006 --interval 5
+   ```
+
+3. 打开 [Seedplot 看板](http://127.0.0.1:6040/)，在指标菜单选择训练程序记录的标量。上面的目录会识别为 PPO 的三个种子。若均值曲线为空，可切换到「全部种子分线」，检查各个种子是否在相同步数记录了这个指标。
+
+Seedplot 每次刷新都会从 TensorBoard 的 HTTP 标量接口重新获取标签，仅拉取当前指标的数值。可用点数受 TensorBoard 采样设置影响。如果多个运行对应相同的方法、种子和指标，面板会提示冲突，并保留按运行名排序后的第一组。
 
 ### 日志格式与分组
 
@@ -53,8 +82,6 @@ CSV 表头使用相同字段。也可以将每次更新写成单独的 JSON 对�
 python -m seedplot runs --pattern "trial-(?P<seed>[0-9]+)/(?P<method>[^/]+)/metrics[.]csv$"
 ```
 
-TensorBoard 模式读取本机 HTTP 标量接口，每次刷新重新发现标签，只拉取当前指标。点数受 TensorBoard 采样设置影响。如果多个运行对应相同的方法、种子和指标，会提示冲突，并保留按运行名排序后的第一组。
-
 ### 读图与导出
 
 1. **多种子均值**只保留该方法所有已发现种子都记录的步数。缺少某个种子的值时，该步不参与均值。如果不同种子的记录时间差异很大，可切换到某个种子或「全部种子分线」。
@@ -63,6 +90,8 @@ TensorBoard 模式读取本机 HTTP 标量接口，每次刷新重新发现标�
 4. **统计摘要**和 CSV 对应可见曲线及缩放区间。可点击表头排序。CSV 会保存种子数、平滑窗口、步数、数值和总体标准差。PNG 会保存带图例的高清图表。
 
 ### 自定义 Python 数据源
+
+当前版本不会从 `.pt` 模型文件还原训练曲线，也不会自动捕获终端输出。Seedplot 暂未提供 `seedplot.log()` 写入接口。如果训练脚本只打印指标，可以参考 [JSONL 写入示例](examples/stream.py) 将数值逐行写入文件。
 
 如果日志格式不同，可以实现 `read()`。浏览器每次请求都会触发读取。返回以 `(方法名, 种子)` 为键的字典，以及提示信息列表。
 
